@@ -1,10 +1,12 @@
 import React from "react";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { saveCareerRole, deleteCareerRole } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Briefcase, Plus, Save, MapPin, CheckCircle2 } from "lucide-react";
 
 export default async function TimelineAdminPage() {
+  await requireAdminSession();
   const roles = await query(`SELECT * FROM career_roles ORDER BY sort_order ASC`);
 
   return (

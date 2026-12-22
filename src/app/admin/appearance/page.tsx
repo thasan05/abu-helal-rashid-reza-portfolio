@@ -1,9 +1,11 @@
 import React from "react";
 import { queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updateThemeSettings } from "../cms-actions";
 import { Palette, Save, Check } from "lucide-react";
 
 export default async function AppearanceAdminPage() {
+  await requireAdminSession();
   const theme = (await queryOne(`SELECT * FROM theme_settings WHERE id = 'default'`)) || {};
 
   const presets = [

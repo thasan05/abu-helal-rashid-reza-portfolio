@@ -1,8 +1,10 @@
 import React from "react";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { ScrollText, Activity, ShieldCheck, UserCheck, Clock } from "lucide-react";
 
 export default async function AdminLogsPage() {
+  await requireAdminSession();
   const [logs, stats] = await Promise.all([
     query<any>(`SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 100`),
     query<any>(`

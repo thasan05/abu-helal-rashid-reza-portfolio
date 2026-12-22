@@ -1,10 +1,12 @@
 import React from "react";
 import { query, queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updateLeadershipPhilosophy, saveLeadershipPrinciple, deleteLeadershipPrinciple } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Compass, Plus, Save, Quote } from "lucide-react";
 
 export default async function PhilosophyAdminPage() {
+  await requireAdminSession();
   const philo = (await queryOne(`SELECT * FROM leadership_philosophy WHERE id = 'default'`)) || {};
   const principles = await query(`SELECT * FROM leadership_principles ORDER BY sort_order ASC`);
 

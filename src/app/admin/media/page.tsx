@@ -1,12 +1,14 @@
 import React from "react";
 import Image from "next/image";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { deleteMediaAsset } from "../cms-actions";
 import { uploadMediaFile } from "./actions";
 import MediaUploadForm from "./MediaUploadForm";
 import { Image as ImageIcon, Trash2, Copy, FileText, Check } from "lucide-react";
 
 export default async function MediaAdminPage() {
+  await requireAdminSession();
   const assets = await query(`SELECT * FROM media_assets ORDER BY uploaded_at DESC`);
 
   const totalSizeMb = (

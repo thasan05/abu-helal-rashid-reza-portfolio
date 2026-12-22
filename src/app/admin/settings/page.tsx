@@ -1,9 +1,11 @@
 import React from "react";
 import { queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updateSiteSettings, updateSeoSettings } from "../cms-actions";
 import { Save, User, Globe, FileText, Image as ImageIcon } from "lucide-react";
 
 export default async function SettingsPage() {
+  await requireAdminSession();
   const site = (await queryOne(`SELECT * FROM site_settings WHERE id = 'default'`)) || {};
   const seo = (await queryOne(`SELECT * FROM seo_settings WHERE id = 'default'`)) || {};
 

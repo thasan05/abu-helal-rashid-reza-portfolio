@@ -5,23 +5,33 @@ import { query } from "./client";
 import { runMigrations } from "./migrate";
 import { portfolioContent } from "../../data/content";
 
+const MIN_PASSWORD_LENGTH = 12;
+
 export async function seedDatabase() {
   console.log("Seeding database with full portfolio content...");
   await runMigrations();
 
-  // 1. Admin User Provisioning
-  const defaultUser = process.env.ADMIN_DEFAULT_USER || "admin";
-  const defaultPass = process.env.ADMIN_DEFAULT_PASS || "Reza@Admin2026!";
-  const passwordHash = await bcrypt.hash(defaultPass, 10);
+  // 1. Create the first admin user. An existing one is never changed here;
+  // use scripts/set-admin-password.mjs for that.
+  const existingAdmins = await query(`SELECT id FROM admin_users LIMIT 1`);
+  if (existingAdmins.length > 0) {
+    console.log("Admin user already exists, left unchanged.");
+  } else {
+    const adminUser = process.env.ADMIN_DEFAULT_USER?.trim();
+    const adminPassword = process.env.ADMIN_DEFAULT_PASS ?? "";
+    if (!adminUser || adminPassword.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(
+        `Set ADMIN_DEFAULT_USER and ADMIN_DEFAULT_PASS (at least ${MIN_PASSWORD_LENGTH} characters), then run this again.`
+      );
+    }
 
-  await query(
-    `INSERT INTO admin_users (id, username, email, password_hash, role)
-     VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (username) DO UPDATE
-     SET password_hash = EXCLUDED.password_hash`,
-    ["admin-primary-01", defaultUser, "adit.eng@gmail.com", passwordHash, "admin"]
-  );
-  console.log(`Admin user provisioned: ${defaultUser}`);
+    await query(
+      `INSERT INTO admin_users (id, username, email, password_hash, role)
+       VALUES ($1, $2, $3, $4, $5)`,
+      ["admin-primary-01", adminUser, "adit.eng@gmail.com", await bcrypt.hash(adminPassword, 10), "admin"]
+    );
+    console.log("Admin user created.");
+  }
 
   // 2. Global Site Settings
   const { personalInfo } = portfolioContent;

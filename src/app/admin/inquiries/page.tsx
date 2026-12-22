@@ -1,9 +1,11 @@
 import React from "react";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { markInquiryRead, deleteInquiry } from "../cms-actions";
 import { Mail, Check, Trash2, Clock, Building, User } from "lucide-react";
 
 export default async function InquiriesAdminPage() {
+  await requireAdminSession();
   const inquiries = await query(`SELECT * FROM contact_inquiries ORDER BY created_at DESC`);
   const unreadCount = inquiries.filter((i: any) => !i.is_read).length;
 

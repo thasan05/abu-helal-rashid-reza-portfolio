@@ -1,11 +1,13 @@
 import React from "react";
 import Image from "next/image";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { saveProject, deleteProject } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Building2, Plus, Save, Star, MapPin, CheckCircle2 } from "lucide-react";
 
 export default async function ProjectsAdminPage() {
+  await requireAdminSession();
   const projects = await query(`SELECT * FROM projects ORDER BY sort_order ASC`);
 
   return (

@@ -1,11 +1,13 @@
 import React from "react";
 import Image from "next/image";
 import { query, queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updateMentorshipSettings, saveMentorshipActivity, deleteMentorshipActivity } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Users2, Plus, Save } from "lucide-react";
 
 export default async function MentorshipAdminPage() {
+  await requireAdminSession();
   const settings = (await queryOne(`SELECT * FROM mentorship_settings WHERE id = 'default'`)) || {};
   const activities = await query(`SELECT * FROM mentorship_activities ORDER BY sort_order ASC`);
 
