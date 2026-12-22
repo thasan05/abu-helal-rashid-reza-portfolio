@@ -1,7 +1,7 @@
 import { query, queryOne } from "../src/lib/db/client";
 import { getPublishedPortfolioData } from "../src/lib/db/data";
 import { verifyPassword } from "../src/lib/auth/password";
-import { createSessionToken, verifySessionToken } from "../src/lib/auth/session";
+import { createSessionToken, verifySessionToken } from "../src/lib/auth/token";
 
 async function runEndToEndVerification() {
   console.log("=================================================");
@@ -32,7 +32,7 @@ async function runEndToEndVerification() {
       "mentorship_activities", "insight_articles", "credential_items",
       "personal_dimension", "personal_interests", "contact_settings",
       "contact_inquiries", "section_configurations", "theme_settings",
-      "media_assets", "admin_users", "activity_logs"
+      "media_assets", "admin_users", "activity_logs", "login_attempts"
     ];
 
     for (const table of tables) {
@@ -42,12 +42,15 @@ async function runEndToEndVerification() {
 
     // 2. Default Admin Credentials Check
     console.log("\n--- 2. Administrative Authentication & Security ---");
-    const adminUser = await queryOne<any>(`SELECT * FROM admin_users WHERE username = 'admin'`);
-    assert(!!adminUser, "Admin user 'admin' exists in database");
+    const adminUsername = process.env.ADMIN_DEFAULT_USER?.trim() ?? "";
+    const adminPassword = process.env.ADMIN_DEFAULT_PASS ?? "";
+    assert(!!adminUsername && !!adminPassword, "ADMIN_DEFAULT_USER and ADMIN_DEFAULT_PASS are set for this run");
+    const adminUser = await queryOne<any>(`SELECT * FROM admin_users WHERE username = $1`, [adminUsername]);
+    assert(!!adminUser, "Admin user exists in database");
 
     if (adminUser) {
-      const isPasswordValid = await verifyPassword("Reza@Admin2026!", adminUser.password_hash);
-      assert(isPasswordValid, "Password verification for admin matches 'Reza@Admin2026!'");
+      const isPasswordValid = await verifyPassword(adminPassword, adminUser.password_hash);
+      assert(isPasswordValid, "Admin password verifies");
 
       const isBadPasswordRejected = !(await verifyPassword("WrongPassword123!", adminUser.password_hash));
       assert(isBadPasswordRejected, "Invalid password attempt is correctly rejected");

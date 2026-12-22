@@ -59,8 +59,7 @@ function LoginForm() {
                   type="text"
                   required
                   autoComplete="username"
-                  placeholder="admin"
-                  defaultValue="admin"
+                  placeholder="Your username"
                   className="w-full pl-10 pr-4 py-2.5 bg-[#070C14] border border-white/15 rounded-[4px] text-sm text-white placeholder-slate-600 focus:outline-none focus:border-[#B79A63] transition-colors"
                 />
               </div>

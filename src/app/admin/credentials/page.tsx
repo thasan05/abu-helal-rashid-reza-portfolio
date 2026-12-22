@@ -1,10 +1,12 @@
 import React from "react";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { saveCredentialItem, deleteCredentialItem } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Award, Plus, Save, GraduationCap, ShieldCheck } from "lucide-react";
 
 export default async function CredentialsAdminPage() {
+  await requireAdminSession();
   const credentials = await query(`SELECT * FROM credential_items ORDER BY sort_order ASC`);
 
   const categories = ["Academic Degree", "Professional Certification", "Institutional Membership"];

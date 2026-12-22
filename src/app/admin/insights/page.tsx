@@ -1,10 +1,12 @@
 import React from "react";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { saveInsightArticle, deleteInsightArticle } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { BookOpen, Plus, Save, ExternalLink } from "lucide-react";
 
 export default async function InsightsAdminPage() {
+  await requireAdminSession();
   const articles = await query(`SELECT * FROM insight_articles ORDER BY sort_order ASC`);
 
   return (

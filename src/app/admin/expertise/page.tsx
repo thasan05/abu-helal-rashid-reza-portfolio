@@ -1,10 +1,12 @@
 import React from "react";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { saveExpertiseArea, deleteExpertiseArea } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Wrench, Plus, Save } from "lucide-react";
 
 export default async function ExpertiseAdminPage() {
+  await requireAdminSession();
   const areas = await query(`SELECT * FROM expertise_areas ORDER BY sort_order ASC`);
 
   return (

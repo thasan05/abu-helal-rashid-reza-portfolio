@@ -1,9 +1,11 @@
 import React from "react";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { saveSectionConfig } from "../cms-actions";
 import { Sliders, Eye, EyeOff, Save, ArrowUpDown } from "lucide-react";
 
 export default async function LayoutConfigAdminPage() {
+  await requireAdminSession();
   const sections = await query(`SELECT * FROM section_configurations ORDER BY sort_order ASC`);
 
   return (

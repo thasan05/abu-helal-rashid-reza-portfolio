@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { query } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import {
   Building2,
   Briefcase,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 
 export default async function AdminDashboardPage() {
+  await requireAdminSession();
   // Query live real metrics from database
   const [
     projectsStats,

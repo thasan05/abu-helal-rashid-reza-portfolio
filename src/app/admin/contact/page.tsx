@@ -1,9 +1,11 @@
 import React from "react";
 import { queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updateContactSettings } from "../cms-actions";
 import { Mail, Save, MapPin, Clock } from "lucide-react";
 
 export default async function ContactAdminPage() {
+  await requireAdminSession();
   const contact = (await queryOne(`SELECT * FROM contact_settings WHERE id = 'default'`)) || {};
 
   return (

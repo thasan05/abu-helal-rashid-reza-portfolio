@@ -7,12 +7,13 @@ Welcome to the private Content Management System (CMS) for your executive portfo
 ## 1. Accessing the Admin Panel
 
 - **Portal URL:** `https://helal2.vercel.app/admin` (or `/admin/login`)
-- **Default Username:** `admin`
-- **Default Password:** `Reza@Admin2026!`
+- **Username and password:** the ones chosen when the site was set up. There is no default account.
 - **Session Duration:** 7 days (secured by encrypted HTTP-only session cookies).
 
 > [!IMPORTANT]
-> Keep your administrative credentials confidential. You can update credentials or add additional administrative users directly in the database `admin_users` table.
+> Keep your administrative credentials confidential. To change a password, run `npm run admin:password` in the project folder with the site's `DATABASE_URL` in `.env.local`.
+
+Ten sign-in attempts from one address within 15 minutes pauses sign-in for that address.
 
 ---
 

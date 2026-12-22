@@ -1,10 +1,12 @@
 import React from "react";
 import { query, queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updateHeroSettings, saveHeadlineMetric, deleteHeadlineMetric } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Sparkles, Save, Plus, ArrowUpDown, Eye, EyeOff } from "lucide-react";
 
 export default async function HeroAdminPage() {
+  await requireAdminSession();
   const hero = (await queryOne(`SELECT * FROM hero_settings WHERE id = 'default'`)) || {};
   const metrics = await query(`SELECT * FROM headline_metrics ORDER BY sort_order ASC`);
 

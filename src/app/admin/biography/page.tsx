@@ -1,9 +1,11 @@
 import React from "react";
 import { queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updateExecutiveIntro } from "../cms-actions";
 import { UserCheck, Save, Quote } from "lucide-react";
 
 export default async function BiographyAdminPage() {
+  await requireAdminSession();
   const intro = (await queryOne(`SELECT * FROM executive_intro WHERE id = 'default'`)) || {};
 
   const paragraphsArray = Array.isArray(intro.paragraphs)

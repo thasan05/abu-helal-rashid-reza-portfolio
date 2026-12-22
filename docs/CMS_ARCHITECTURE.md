@@ -27,7 +27,7 @@ The CMS empowers Engr. Reza and authorized administrators to manage every piece 
 
 ## 3. Database Architecture (Neon PostgreSQL)
 
-The database schema is organized into 23 normalized tables with relational integrity, typed enum constraints, indexes on sort orders, and audit triggers.
+The database schema is organized into 24 normalized tables with relational integrity, typed enum constraints, indexes on sort orders, and audit triggers.
 
 ```mermaid
 erDiagram
@@ -118,6 +118,7 @@ erDiagram
 21. **`media_assets`**: File registry for uploaded images with mime types, sizes, and categorization.
 22. **`admin_users`**: Privileged administrative accounts with bcrypt-hashed credentials.
 23. **`activity_logs`**: Immutable security audit trail recording every content mutation, deletion, or login event.
+24. **`login_attempts`**: Sign-in attempts per address, used for rate limiting. Created on first use if the migration has not been run.
 
 ---
 
@@ -131,6 +132,7 @@ erDiagram
    - Every mutation function calls `assertAdmin(action, entityType, entityId, details)`.
    - If no valid administrative session exists in the cookie jar, an exception is thrown before any SQL query executes.
    - An immutable transaction record is written to `activity_logs`.
+   - Every admin page calls `requireAdminSession()` before it reads any data.
 3. **Public Form Isolation (`submitPublicInquiry`):**
    - Public visitors can only insert records into `contact_inquiries`.
    - Parameterized queries (`$1, $2, ...`) strictly prevent SQL injection.
@@ -154,5 +156,5 @@ The following environment variables are required for full CMS operation:
 | Variable | Description | Example / Default |
 |---|---|---|
 | `DATABASE_URL` | Neon Serverless PostgreSQL connection URI | `postgresql://neondb_owner:***@ep-***.neon.tech/neondb?sslmode=require` |
-| `ADMIN_SESSION_SECRET` | 64-char cryptographic key for JWT signing | `c28f6e87a53e4b17b8f99e43b91a7d6e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9` |
+| `ADMIN_SESSION_SECRET` | Key that signs admin sessions, at least 32 characters. Admin sign-in is off without it; public pages are not affected | None. Generate with `openssl rand -hex 32` |
 | `NEXT_PUBLIC_SITE_URL` | Canonical domain for production SEO | `https://helal2.vercel.app` |

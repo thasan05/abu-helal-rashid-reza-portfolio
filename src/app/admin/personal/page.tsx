@@ -1,11 +1,13 @@
 import React from "react";
 import Image from "next/image";
 import { query, queryOne } from "@/lib/db/client";
+import { requireAdminSession } from "@/lib/auth/session";
 import { updatePersonalDimension, savePersonalInterest, deletePersonalInterest } from "../cms-actions";
 import DeleteActionButton from "../DeleteActionButton";
 import { Activity, Plus, Save } from "lucide-react";
 
 export default async function PersonalAdminPage() {
+  await requireAdminSession();
   const dimension = (await queryOne(`SELECT * FROM personal_dimension WHERE id = 'default'`)) || {};
   const interests = await query(`SELECT * FROM personal_interests ORDER BY sort_order ASC`);
 
