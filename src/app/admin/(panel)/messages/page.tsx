@@ -18,6 +18,7 @@ export default async function Messages() {
           <li key={m.id}>
             <h2>{m.name}{m.organization && <span>, {m.organization}</span>}</h2>
             <p className="help">{when(m.created_at)}{!m.is_read && <b className="tag">New</b>}</p>
+            {m.subject !== "Website message" && <p className="help">About: {m.subject}</p>}
             <p className="message-text">{m.message}</p>
             <div className="row-buttons">
               <a href={`mailto:${encodeURIComponent(m.email)}`}>Reply to {m.email}</a>

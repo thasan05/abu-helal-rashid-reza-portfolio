@@ -23,7 +23,7 @@ To use PostgreSQL on your own computer, point `DATABASE_URL` at `localhost` and 
 
 ## Editing content
 
-Every part of the page has its own screen in the admin panel. Typing saves a private draft, a live preview beside the form shows it in place, and **Publish** puts it on the site at once. Each published version is kept and can be restored. The panel also has search (Ctrl K), a photo library, messages, backup, and accounts for other people.
+Every part of the page has its own screen in the admin panel. Typing saves a private draft, a live preview beside the form shows it in place, and **Publish** puts it on the site at once. Each published version is kept and can be restored. If the same part was changed in another window or by someone else, the panel asks before replacing it. The panel also has search (Ctrl K), a photo library, messages, backup, and accounts for other people.
 
 Writing help is optional: set `ANTHROPIC_API_KEY` to turn it on. It uses Claude, is billed to that account and is limited to 40 requests an hour.
 
@@ -58,3 +58,7 @@ npm run test:e2e     # admin panel in a browser; needs an empty local database a
 ## Deploying
 
 Set `DATABASE_URL` and `ADMIN_SESSION_SECRET` in Vercel, then deploy. New tables start with `cms_`. Tables from the previous version of the site are left as they are.
+
+Accounts from the previous version still work, so set a new password for each before the first sign-in: `npm run admin:password`.
+
+If the database is down, visitors keep seeing the last published page.

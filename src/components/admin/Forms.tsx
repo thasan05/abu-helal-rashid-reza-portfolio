@@ -8,7 +8,7 @@ export function SignInForm({ redirectTo }: { redirectTo: string }) {
   return (
     <form action={action} className="stack">
       <input type="hidden" name="redirectTo" value={redirectTo} />
-      <label>Username<input name="username" autoComplete="username" required /></label>
+      <label>Username<input name="username" autoComplete="username" defaultValue={state.username} required /></label>
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
       {state.error && <p className="bad" role="alert">{state.error}</p>}
       <button className="button" disabled={pending}>{pending ? "Signing in" : "Sign in"}</button>

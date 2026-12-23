@@ -94,6 +94,50 @@ await page.locator(".item-body").waitFor();
 await page.goto(`${site}/admin/edit/hero`);
 done("typing saves a draft, the preview follows, and search opens an entry");
 
+// Leaving and coming back: the Back button, and an entry that isn't finished yet
+await page.getByLabel("Main statement").fill("Kept through the Back button.");
+await saved("Draft saved");
+await page.getByRole("link", { name: "Career", exact: true }).click();
+await page.getByRole("button", { name: "Add a job" }).click();
+await page.locator(".item-body").getByLabel("Company").fill("Half-typed Company");
+await saved("Not saved yet");
+await page.goBack();
+await page.getByRole("heading", { name: "Opening screen" }).waitFor();
+assert.equal(await page.getByLabel("Main statement").inputValue(), "Kept through the Back button.");
+await page.getByRole("link", { name: "Career", exact: true }).click();
+await page.getByRole("button", { name: "Half-typed Company", exact: true }).waitFor();
+await page.getByRole("button", { name: "Remove Half-typed Company" }).click();
+await saved("Draft saved");
+done("the Back button and unfinished entries lose nothing");
+
+// The same part open in two windows
+await page.goto(`${site}/admin/edit/people`);
+const second = await page.context().newPage();
+second.on("dialog", (d) => d.accept());
+await second.goto(`${site}/admin/edit/people`);
+const heading = await page.getByLabel("Heading").inputValue();
+await page.getByLabel("Heading").fill("From the first window");
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await saved("Published");
+await second.getByLabel("Link text").fill("From the second window");
+await second.getByText("after you opened it here").waitFor();
+assert.ok((await live()).includes("From the first window"));
+assert.equal((await db.query("SELECT draft FROM cms_documents WHERE key = 'people'")).rows[0].draft, null);
+await second.getByRole("button", { name: "Load the other version" }).click();
+await second.waitForFunction(() => [...document.querySelectorAll("input")].some((i) => i.value === "From the first window"));
+await second.close();
+await page.getByLabel("Heading").fill(heading);
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await saved("Published");
+await page.goto(`${site}/admin`);
+await page.getByRole("button", { name: "Publish all drafts" }).click();
+await page.getByText(/Published \d parts?\./).waitFor();
+await page.goto(`${site}/admin/edit/hero`);
+await page.getByLabel("Main statement").fill(before);
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await saved("Published");
+done("a window opened earlier can't undo newer work without asking");
+
 // Backup: downloads, comes back as drafts, and a bad file changes nothing
 const backup = await (await page.context().request.get(`${site}/admin/backup-file`)).json();
 assert.equal((await fetch(`${site}/admin/backup-file`, { redirect: "manual" })).status, 307);
@@ -120,6 +164,12 @@ await page.getByLabel("First button goes to").fill("javascript:alert(1)");
 await page.getByRole("button", { name: "Publish", exact: true }).click();
 await saved("start links with");
 done("unsafe links are refused with a reason");
+await page.goto(`${site}/admin/edit/seo`);
+await page.getByLabel("Website address").fill("#contact");
+await page.getByRole("button", { name: "Publish", exact: true }).click();
+await saved("full address");
+assert.equal((await fetch(site)).status, 200);
+done("a website address that would break every page is refused");
 
 // Lists: add, edit, reorder, remove
 await page.goto(`${site}/admin/edit/buildings`);

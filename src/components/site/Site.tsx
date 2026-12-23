@@ -119,7 +119,7 @@ export function Site({ content: c }: { content: SiteContent }) {
       <a className="skip" href="#main">Skip to content</a>
       <header className="top wrap">
         <a href="#top" className="wordmark">{name}</a>
-        <Menu links={NAV.filter(([k]) => visible.includes(k)).map(([k, label]) => ({ href: `#${k}`, label }))} />
+        <Menu links={NAV.filter(([k]) => visible.includes(k) && sections[k]).map(([k, label]) => ({ href: `#${k}`, label }))} />
         <ShiftSwitch />
       </header>
       <main id="main">

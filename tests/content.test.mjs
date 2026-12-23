@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { defaults } from "../src/content/defaults.ts";
-import { blank, cleanDoc, ContentError, docKeys, schema } from "../src/content/schema.ts";
+import { blank, cleanDoc, ContentError, docKeys, schema, webOrigin } from "../src/content/schema.ts";
 import { imageKind } from "../src/lib/cms/image.ts";
 
 test("the built-in content passes the same checks as saved content", () => {
@@ -17,6 +17,15 @@ test("every built-in photo exists", () => {
 test("unsafe links and photos are refused", () => {
   for (const link of ["javascript:alert(1)", "http://example.com", "//example.com", 'https://a.b/"onclick=x', "data:text/html,x"]) assert.throws(() => cleanDoc("people", { ...defaults.people, link }), ContentError, link);
   for (const photo of ["https://example.com/a.jpg", "/images/../secret", "/media/a/b", ""]) assert.throws(() => cleanDoc("beyond", { ...defaults.beyond, photo }), ContentError, photo);
+});
+
+test("the website address must be a complete one, because every page is built on it", () => {
+  for (const url of ["#contact", "/", "mailto:a@b.co", "https://", "https://localhost", "http://example.com", "example.com"]) {
+    assert.equal(webOrigin(url), null, url);
+    assert.throws(() => cleanDoc("seo", { ...defaults.seo, url }), /full address/, url);
+  }
+  assert.equal(cleanDoc("seo", { ...defaults.seo, url: "https://example.com/about?x=1" }).url, "https://example.com");
+  assert.equal(cleanDoc("seo", { ...defaults.seo, url: "" }).url, "");
 });
 
 test("unknown fields are dropped and lengths are limited", () => {

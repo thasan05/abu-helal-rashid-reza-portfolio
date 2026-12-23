@@ -1,12 +1,12 @@
 import { Site } from "@/components/site/Site";
-import { getPublished } from "@/lib/cms/store";
+import { getPublishedForVisitors } from "@/lib/cms/store";
 import { siteUrl } from "@/lib/site-url";
 
 // Publishing refreshes the page at once; this is the fallback for changes made elsewhere.
 export const revalidate = 600;
 
 export default async function Home() {
-  const content = await getPublished();
+  const content = await getPublishedForVisitors();
   const { identity: id, seo, credentials } = content;
   const person = {
     "@context": "https://schema.org", "@type": "ProfilePage",
