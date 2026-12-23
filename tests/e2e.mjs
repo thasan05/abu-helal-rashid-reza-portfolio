@@ -71,6 +71,50 @@ await page.getByRole("button", { name: "Discard this draft" }).click();
 await page.waitForFunction((b) => [...document.querySelectorAll("textarea")].some((t) => t.value === b), before);
 done("an earlier version comes back as a draft and can be discarded");
 
+// Autosave, live preview, search
+await page.getByLabel("Main statement").fill("Typed and kept without a button.");
+await saved("Draft saved");
+assert.ok(!(await live()).includes("Typed and kept without a button."));
+await page.frameLocator(".live iframe").getByText("Typed and kept without a button.").waitFor();
+await page.getByLabel("Main statement").fill("");
+await saved("this can't be empty");
+await page.getByLabel("Main statement").fill("Left the page straight after typing.");
+await page.getByRole("link", { name: "Overview" }).click();
+await page.getByRole("heading", { name: "Overview" }).waitFor();
+await page.waitForTimeout(800);
+await page.goto(`${site}/admin/edit/hero`);
+assert.equal(await page.getByLabel("Main statement").inputValue(), "Left the page straight after typing.");
+await page.getByRole("button", { name: "Discard this draft" }).click();
+await page.waitForFunction((b) => [...document.querySelectorAll("textarea")].some((t) => t.value === b), before);
+await page.keyboard.press("Control+k");
+await page.keyboard.type("fair-face");
+await page.keyboard.press("Enter");
+await page.waitForURL(/open=/);
+await page.locator(".item-body").waitFor();
+await page.goto(`${site}/admin/edit/hero`);
+done("typing saves a draft, the preview follows, and search opens an entry");
+
+// Backup: downloads, comes back as drafts, and a bad file changes nothing
+const backup = await (await page.context().request.get(`${site}/admin/backup-file`)).json();
+assert.equal((await fetch(`${site}/admin/backup-file`, { redirect: "manual" })).status, 307);
+await page.goto(`${site}/admin/backup`);
+const load = async (content) => {
+  await page.locator("input[type=file]").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ content })) });
+  await page.getByRole("button", { name: "Load as drafts" }).click();
+};
+await load({ ...backup.content, hero: { ...backup.content.hero, primaryLink: "javascript:alert(1)" } });
+await page.getByText("start links with").waitFor();
+assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM cms_documents WHERE draft IS NOT NULL")).rows[0].n, 0);
+await load({ people: { ...backup.content.people, heading: "From the backup" } });
+await page.getByText("Loaded 1 part as a draft").waitFor();
+assert.ok(!(await live()).includes("From the backup"));
+await page.goto(`${site}/admin`);
+await page.getByRole("button", { name: "Publish all drafts" }).click();
+await page.getByText("Published 1 part.").waitFor();
+assert.ok((await live()).includes("From the backup"));
+done("a backup loads as drafts and publishes together");
+await page.goto(`${site}/admin/edit/hero`);
+
 // Checks
 await page.getByLabel("First button goes to").fill("javascript:alert(1)");
 await page.getByRole("button", { name: "Publish", exact: true }).click();
@@ -147,6 +191,25 @@ await page.getByText("<b>this</b> is a test message.").waitFor();
 await page.getByRole("button", { name: "Mark as read" }).click();
 await page.getByRole("button", { name: "Mark as new" }).waitFor();
 done("a visitor's message is stored and shown as plain text");
+
+// Another person: added, signed in, removed and signed out at once
+await page.goto(`${site}/admin/people`);
+await page.getByLabel("Username").fill("helper");
+await page.getByLabel("First password").fill("a long helper password");
+await page.getByRole("button", { name: "Add this person" }).click();
+await page.getByText("helper can sign in now").waitFor();
+const helper = await (await browser.newContext()).newPage();
+await helper.goto(`${site}/admin`);
+await helper.getByLabel("Username").fill("helper");
+await helper.getByLabel("Password").fill("a long helper password");
+await helper.getByRole("button", { name: "Sign in" }).click();
+await helper.getByRole("heading", { name: "Overview" }).waitFor();
+await page.reload();
+await page.getByRole("button", { name: "Remove" }).click();
+await page.getByRole("cell", { name: "helper", exact: true }).waitFor({ state: "detached" });
+await helper.goto(`${site}/admin/messages`);
+await helper.getByRole("heading", { name: "Sign in to edit the site" }).waitFor();
+done("a person can be added, and removing them ends their session");
 
 // Password and sign out
 await page.goto(`${site}/admin/account`);

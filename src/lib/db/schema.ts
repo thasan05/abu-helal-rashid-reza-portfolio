@@ -20,6 +20,7 @@ export const statements = [
   `CREATE TABLE IF NOT EXISTS admin_users (
     id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, email TEXT UNIQUE, password_hash TEXT NOT NULL,
     role TEXT DEFAULT 'admin', created_at TIMESTAMPTZ DEFAULT NOW(), last_login_at TIMESTAMPTZ)`,
+  `ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS sessions_from TIMESTAMPTZ`,
   `CREATE TABLE IF NOT EXISTS contact_inquiries (
     id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, organization TEXT, subject TEXT NOT NULL,
     message TEXT NOT NULL, is_read BOOLEAN DEFAULT FALSE, created_at TIMESTAMPTZ DEFAULT NOW())`,

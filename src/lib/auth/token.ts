@@ -14,6 +14,8 @@ export interface AdminSessionPayload {
   role: string;
 }
 
+export interface VerifiedSession extends AdminSessionPayload { issuedAt: number }
+
 export class SessionSecretError extends Error {}
 
 /**
@@ -44,7 +46,7 @@ export async function createSessionToken(payload: AdminSessionPayload): Promise<
  */
 export async function verifySessionToken(
   token: string | undefined
-): Promise<AdminSessionPayload | null> {
+): Promise<VerifiedSession | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, getSessionSecret(), { algorithms: ["HS256"] });
@@ -53,6 +55,7 @@ export async function verifySessionToken(
       userId: payload.userId as string,
       username: payload.username as string,
       role: payload.role as string,
+      issuedAt: payload.iat ?? 0,
     };
   } catch {
     return null;

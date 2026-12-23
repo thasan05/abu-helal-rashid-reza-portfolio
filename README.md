@@ -23,7 +23,9 @@ To use PostgreSQL on your own computer, point `DATABASE_URL` at `localhost` and 
 
 ## Editing content
 
-Every part of the page has its own screen in the admin panel. **Save draft** keeps a change private, **Preview with drafts** shows it in place, and **Publish** puts it on the site at once. Each published version is kept and can be restored.
+Every part of the page has its own screen in the admin panel. Typing saves a private draft, a live preview beside the form shows it in place, and **Publish** puts it on the site at once. Each published version is kept and can be restored. The panel also has search (Ctrl K), a photo library, messages, backup, and accounts for other people.
+
+Writing help is optional: set `ANTHROPIC_API_KEY` to turn it on. It uses Claude, is billed to that account and is limited to 40 requests an hour.
 
 | To change | Go to |
 |---|---|

@@ -4,7 +4,7 @@ import { query } from "@/lib/db/client";
 
 export default async function Activity() {
   await requireAdminSession();
-  const rows = await query<{ id: number; details: string | null; performed_by: string | null; created_at: string }>(`SELECT id, details, performed_by, created_at::text FROM activity_logs ORDER BY id DESC LIMIT 100`);
+  const rows = await query<{ id: number; details: string | null; performed_by: string | null; created_at: string }>(`SELECT id, details, performed_by, created_at::text FROM activity_logs WHERE action <> 'AI_HELP' ORDER BY id DESC LIMIT 100`);
   return (
     <>
       <header className="page-head"><h1>Activity</h1></header>

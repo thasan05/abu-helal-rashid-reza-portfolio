@@ -4,8 +4,9 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ContentError, isDocKey, schema } from "@/content/schema";
+import { cleanDoc, ContentError, docKeys, isDocKey, schema } from "@/content/schema";
 import { allowLoginAttempt, clearLoginAttempts, clientIp, LOGIN_WINDOW_MINUTES } from "@/lib/auth/login-limit";
+import { AI_PER_HOUR, aiReady, askClaude, isAiAction, MAX_AI_TEXT } from "@/lib/ai";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getAdminSession, removeAdminSession, setAdminSession } from "@/lib/auth/session";
 import { adminRedirectPath, getSessionSecret, SessionSecretError } from "@/lib/auth/token";
@@ -19,7 +20,7 @@ export interface Result { ok?: string; error?: string }
 /** Every action below starts here, because actions can be called without opening a page. */
 async function admin() {
   const session = await getAdminSession();
-  if (!session) redirect("/admin/login");
+  if (!session) redirect("/admin/leave");
   return session;
 }
 
@@ -71,10 +72,11 @@ export async function changePassword(_: Result, form: FormData): Promise<Result>
     if (!(await allowLoginAttempt(query as never, ip))) return { error: `Too many attempts. Try again in ${LOGIN_WINDOW_MINUTES} minutes.` };
     const user = await queryOne<{ password_hash: string }>(`SELECT password_hash FROM admin_users WHERE id = $1`, [me.userId]);
     if (!user || !(await verifyPassword(String(form.get("current") ?? ""), user.password_hash))) return { error: "Your current password isn't right." };
-    await query(`UPDATE admin_users SET password_hash = $1 WHERE id = $2`, [await hashPassword(next), me.userId]);
+    await query(`UPDATE admin_users SET password_hash = $1, sessions_from = NOW() WHERE id = $2`, [await hashPassword(next), me.userId]);
+    await setAdminSession(me); // this browser stays signed in, any other is signed out
     await clearLoginAttempts(query as never, ip);
     await log("PASSWORD", "account", me.userId, "Changed the password", me.username);
-    return { ok: "Password changed." };
+    return { ok: "Password changed. Other devices are signed out." };
   } catch (e) { return problem(e); }
 }
 
@@ -88,6 +90,93 @@ export async function saveDoc(key: string, value: unknown, publish: boolean): Pr
     revalidatePath("/admin", "layout");
     return { ok: publish ? "Published. The site now shows this version." : "Draft saved. Visitors still see the published version." };
   } catch (e) { return problem(e); }
+}
+
+/** Keeps work in progress while typing. Not logged, and unfinished work is left alone rather than reported as an error. */
+export async function autosave(key: string, value: unknown): Promise<Result & { unfinished?: string }> {
+  const me = await admin();
+  if (!isDocKey(key)) return { error: "Unknown page." };
+  try {
+    await saveDraft(key, value, me.username);
+    return { ok: "Draft saved." };
+  } catch (e) { return e instanceof ContentError ? { unfinished: e.message } : problem(e); }
+}
+
+export async function writingHelp(action: string, text: string, label: string, note: string, max: number): Promise<{ text?: string; error?: string }> {
+  const me = await admin();
+  if (!aiReady()) return { error: "Writing help isn't set up. Add ANTHROPIC_API_KEY." };
+  const value = String(text).trim();
+  if (!isAiAction(action)) return { error: "Unknown request." };
+  if (!value) return { error: "Write a few words or notes first." };
+  if (value.length > MAX_AI_TEXT) return { error: "That text is too long. Try a shorter part." };
+  try {
+    const used = await queryOne<{ n: string }>(`SELECT COUNT(*)::text AS n FROM activity_logs WHERE action = 'AI_HELP' AND created_at > NOW() - INTERVAL '1 hour'`);
+    if (Number(used?.n ?? 0) >= AI_PER_HOUR) return { error: `That's ${AI_PER_HOUR} requests this hour. Try again later.` };
+    await log("AI_HELP", "content", action, "Asked for writing help", me.username);
+  } catch (e) { return problem(e); }
+  const limit = Number.isInteger(max) && max > 0 && max <= 2000 ? max : 600;
+  return askClaude({ action, text: value, label: String(label).slice(0, 80), note: String(note).trim().slice(0, 400), max: limit });
+}
+
+const MAX_BACKUP = 1024 * 1024;
+
+/** Loads a backup file as drafts. Everything is checked first, so a bad file changes nothing. */
+export async function restoreBackup(_: Result, form: FormData): Promise<Result> {
+  const me = await admin();
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a backup file first." };
+  if (file.size > MAX_BACKUP) return { error: "That file is too big to be a backup of this site." };
+  let content: Record<string, unknown>;
+  try { content = JSON.parse(await file.text()).content; } catch { return { error: "That file isn't a backup from this panel." }; }
+  if (!content || typeof content !== "object") return { error: "That file isn't a backup from this panel." };
+  const keys = docKeys.filter((k) => Object.hasOwn(content, k));
+  if (!keys.length) return { error: "That file has no content for this site." };
+  try {
+    for (const k of keys) {
+      try { cleanDoc(k, content[k]); }
+      catch (e) { if (e instanceof ContentError) return { error: `${schema[k].title}. ${e.message}` }; throw e; }
+    }
+    for (const k of keys) await saveDraft(k, content[k], me.username);
+    await log("RESTORE", "content", "backup", `Loaded a backup as drafts (${keys.length} of ${docKeys.length} parts)`, me.username);
+    revalidatePath("/admin", "layout");
+    return { ok: `Loaded ${keys.length === 1 ? "1 part as a draft" : `${keys.length} parts as drafts`}. Check the preview, then publish.` };
+  } catch (e) { return problem(e); }
+}
+
+export async function publishAll(): Promise<Result> {
+  const me = await admin();
+  try {
+    let n = 0;
+    for (const k of docKeys) if (await publishDraft(k, me.username)) n++;
+    if (n) await log("PUBLISH", "content", "all", `Published ${n} ${n === 1 ? "part" : "parts"} at once`, me.username);
+    refreshSite();
+    revalidatePath("/admin", "layout");
+    return { ok: n ? `Published ${n} ${n === 1 ? "part" : "parts"}.` : "There was nothing to publish." };
+  } catch (e) { return problem(e); }
+}
+
+export async function addPerson(_: Result, form: FormData): Promise<Result> {
+  const me = await admin();
+  const username = String(form.get("username") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+  if (!/^[\w.@-]{3,60}$/.test(username)) return { error: "Use 3 to 60 letters, numbers, dots or dashes for the username." };
+  if (password.length < 12) return { error: "Use at least 12 characters for the password." };
+  try {
+    const rows = await query(`INSERT INTO admin_users (id, username, password_hash) VALUES ($1,$2,$3) ON CONFLICT (username) DO NOTHING RETURNING id`, [randomUUID(), username, await hashPassword(password)]);
+    if (!rows.length) return { error: "That username is taken." };
+    await log("PERSON", "account", username, `Added ${username}`, me.username);
+    revalidatePath("/admin/people");
+    return { ok: `${username} can sign in now. Ask them to change the password under Password.` };
+  } catch (e) { return problem(e); }
+}
+
+export async function removePerson(form: FormData) {
+  const me = await admin();
+  const id = String(form.get("id"));
+  if (id === me.userId) return; // nobody can lock themselves out here
+  const rows = await query<{ username: string }>(`DELETE FROM admin_users WHERE id = $1 RETURNING username`, [id]);
+  if (rows.length) await log("PERSON", "account", id, `Removed ${rows[0].username}`, me.username);
+  revalidatePath("/admin/people");
 }
 
 export async function dropDraft(key: string): Promise<Result> {

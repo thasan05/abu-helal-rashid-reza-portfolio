@@ -18,7 +18,9 @@ afterEach(() => {
 
 test("signs and verifies with a configured secret", async () => {
   process.env.ADMIN_SESSION_SECRET = secret;
-  assert.deepEqual(await verifySessionToken(await createSessionToken(user)), user);
+  const { issuedAt, ...rest } = await verifySessionToken(await createSessionToken(user));
+  assert.deepEqual(rest, user);
+  assert.ok(Math.abs(issuedAt - Date.now() / 1000) < 5);
 });
 
 test("refuses to sign when the secret is missing, blank or short", async () => {
