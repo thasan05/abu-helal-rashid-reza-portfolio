@@ -33,7 +33,7 @@ export function LivePreview({ section, savedAt, onClose }: { section: string; sa
         <button type="button" className="plain" onClick={onClose}>Hide preview</button>
       </div>
       <div ref={box} className="live-box">
-        <iframe ref={frame} title="The page with your drafts" src={`/admin/preview#${section}`} style={{ width: SIZES[size], height: area.h / scale, transform: `scale(${scale})`, marginLeft: Math.max(0, (area.w - SIZES[size] * scale) / 2) }} />
+        <iframe key={size} ref={frame} title="The page with your drafts" src={`/admin/preview#${section}`} style={{ width: SIZES[size], height: area.h / scale, transform: `scale(${scale})`, marginLeft: Math.max(0, (area.w - SIZES[size] * scale) / 2) }} />
       </div>
     </aside>
   );

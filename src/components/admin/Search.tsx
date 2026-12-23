@@ -23,7 +23,7 @@ export function Search({ entries }: { entries: Entry[] }) {
 
   const found = useMemo(() => {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    return entries.filter((e) => words.length ? words.every((w) => `${e.title} ${e.hint}`.toLowerCase().includes(w)) : !e.href.includes("?")).slice(0, 40);
+    return entries.filter((e) => words.length ? words.every((w) => `${e.title} ${e.hint} ${e.words ?? ""}`.toLowerCase().includes(w)) : !e.href.includes("?")).slice(0, 40);
   }, [entries, text]);
   const go = (i: number) => { if (!found[i]) return; dialog.current?.close(); router.push(found[i].href); };
 

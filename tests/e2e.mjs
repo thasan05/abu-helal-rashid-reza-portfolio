@@ -87,7 +87,7 @@ assert.equal(await page.getByLabel("Main statement").inputValue(), "Left the pag
 await page.getByRole("button", { name: "Discard this draft" }).click();
 await page.waitForFunction((b) => [...document.querySelectorAll("textarea")].some((t) => t.value === b), before);
 await page.keyboard.press("Control+k");
-await page.keyboard.type("fair-face");
+await page.keyboard.type("concrete");
 await page.keyboard.press("Enter");
 await page.waitForURL(/open=/);
 await page.locator(".item-body").waitFor();

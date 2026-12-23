@@ -27,12 +27,13 @@ async function main() {
     throw new Error(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
   }
 
+  await sql.query("ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS sessions_from TIMESTAMPTZ");
   const updated = await sql.query(
-    "UPDATE admin_users SET password_hash = $1 WHERE username = $2 RETURNING id",
+    "UPDATE admin_users SET password_hash = $1, sessions_from = NOW() WHERE username = $2 RETURNING id",
     [await bcrypt.hash(password, 10), username]
   );
   if (updated.length === 0) throw new Error("No admin user has that username.");
-  console.log("Password updated.");
+  console.log("Password updated. Existing sessions are signed out.");
 }
 
 main().catch((err) => {

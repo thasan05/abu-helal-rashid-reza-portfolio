@@ -3,7 +3,8 @@ import type { DocKey, SiteContent } from "../../content/types.ts";
 
 type Values = Record<string, unknown>;
 
-export interface Entry { href: string; title: string; hint: string }
+/** `words` holds the rest of an entry's short text, so a job is found by its company as well. */
+export interface Entry { href: string; title: string; hint: string; words?: string }
 
 /** Every screen, and every named entry inside it, for the search box. */
 export function searchEntries(content: SiteContent): Entry[] {
@@ -18,7 +19,7 @@ export function searchEntries(content: SiteContent): Entry[] {
       if (field.type !== "list" || field.locked) continue;
       ((content[key] as unknown as Values)[name] as Values[]).forEach((item, i) => {
         const title = String(item[field.titleField] ?? "").trim();
-        if (title) out.push({ href: `/admin/edit/${key}?open=${name}.${i}`, title, hint: schema[key].title });
+        if (title) out.push({ href: `/admin/edit/${key}?open=${name}.${i}`, title, hint: schema[key].title, words: Object.values(item).filter((v) => typeof v === "string" && v.length < 160).join(" ") });
       });
     }
   }
