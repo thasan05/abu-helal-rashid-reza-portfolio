@@ -2,7 +2,7 @@
 // Reads DATABASE_URL from the environment or .env.local.
 import fs from "node:fs";
 import readline from "node:readline/promises";
-import { neon } from "@neondatabase/serverless";
+import { neon, neonConfig } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
 
 const MIN_PASSWORD_LENGTH = 12;
@@ -11,6 +11,7 @@ if (fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set.");
+  if (/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL)) neonConfig.fetchEndpoint = `http://127.0.0.1:${process.env.LOCAL_DB_PROXY_PORT ?? 4444}/sql`;
   const sql = neon(process.env.DATABASE_URL);
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
