@@ -1,24 +1,17 @@
-import { neon } from "@neondatabase/serverless";
+import { neon, neonConfig } from "@neondatabase/serverless";
 
-export const getDb = () => {
+// A database on this computer is reached through the small proxy in scripts/local-db.mjs.
+const LOCAL = /@(localhost|127\.0\.0\.1)[:/]/;
+
+export const hasDatabase = () => Boolean(process.env.DATABASE_URL);
+
+export async function query<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   const url = process.env.DATABASE_URL;
-  if (!url) {
-    throw new Error("DATABASE_URL environment variable is not configured.");
-  }
-  return neon(url);
-};
+  if (!url) throw new Error("DATABASE_URL is not set.");
+  if (LOCAL.test(url)) neonConfig.fetchEndpoint = `http://127.0.0.1:${process.env.LOCAL_DB_PROXY_PORT ?? 4444}/sql`;
+  return (await neon(url).query(text, params)) as T[];
+}
 
-export const query = async <T = any>(queryString: string, params: any[] = []): Promise<T[]> => {
-  const sql = getDb();
-  if (params.length === 0) {
-    const result = await sql.query(queryString);
-    return result as T[];
-  }
-  const result = await sql.query(queryString, params);
-  return result as T[];
-};
-
-export const queryOne = async <T = any>(queryString: string, params: any[] = []): Promise<T | null> => {
-  const rows = await query<T>(queryString, params);
-  return rows.length > 0 ? rows[0] : null;
-};
+export async function queryOne<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T | null> {
+  return (await query<T>(text, params))[0] ?? null;
+}

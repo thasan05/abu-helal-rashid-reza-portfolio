@@ -1,140 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
+import localFont from "next/font/local";
+import type { ReactNode } from "react";
+import { getPublished } from "@/lib/cms/store";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
-import { portfolioContent } from "@/data/content";
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  display: "swap",
-});
+const display = localFont({ src: "../fonts/anybody.woff2", variable: "--display", weight: "100 900", declarations: [{ prop: "font-stretch", value: "50% 150%" }] });
+const text = localFont({ src: "../fonts/atkinson.woff2", variable: "--text", weight: "200 800" });
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo, identity } = await getPublished();
+  return {
+    metadataBase: new URL(siteUrl(seo.url)),
+    title: seo.title, description: seo.description, alternates: { canonical: "/" },
+    openGraph: { type: "profile", url: "/", siteName: `${identity.firstLine} ${identity.secondLine}`, title: seo.title, description: seo.description, images: [seo.image] },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#0B121E",
-};
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#cdd0cc" }, { media: "(prefers-color-scheme: dark)", color: "#15191c" }] };
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://abuhelalrashidreza.com"),
-  title: "Abu Helal Rashid Reza | General Manager (Construction), Project Director & COO",
-  description:
-    "Official executive portfolio of Engr. Abu Helal Rashid Reza (PMP®, BUET Civil). Over 17 years directing landmark real estate condominiums (Verona 160 Katha), LEED commercial towers, and national infrastructure in Bangladesh.",
-  keywords: [
-    "Abu Helal Rashid Reza",
-    "Engr. Abu Helal Rashid Reza",
-    "Edison Real Estate",
-    "Verona Condominium",
-    "Rangs Properties COO",
-    "AWR Developments COO",
-    "BUET Civil Engineer",
-    "PMP Certified Bangladesh",
-    "Real Estate Executive Bangladesh",
-    "LinkedIn Community Bangladesh LCB",
-    "PMI Bangladesh Chapter",
-    "Sustainable Construction Dhaka",
-  ],
-  authors: [{ name: "Abu Helal Rashid Reza" }],
-  creator: "Abu Helal Rashid Reza",
-  openGraph: {
-    type: "profile",
-    firstName: "Abu Helal Rashid",
-    lastName: "Reza",
-    username: "abu-helal-rashid-reza",
-    gender: "male",
-    title: "Abu Helal Rashid Reza | Senior Executive in Real Estate & Construction",
-    description:
-      "17+ years of engineering rigor and executive leadership. General Manager at Edison Real Estate, former COO at Rangs Properties & AWR Developments, BUET Civil Engineer, PMP® certified.",
-    url: "https://abuhelalrashidreza.com",
-    siteName: "Abu Helal Rashid Reza Executive Portfolio",
-    images: [
-      {
-        url: "/images/reza-portrait-standing.jpg",
-        width: 1200,
-        height: 1800,
-        alt: "Abu Helal Rashid Reza - Executive Leader & Civil Engineer",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Abu Helal Rashid Reza | Executive Portfolio",
-    description:
-      "General Manager & Project Director at Edison Real Estate Limited | Former COO, Rangs Properties | BUET Civil Engineer | PMP®",
-    images: ["/images/reza-portrait-standing.jpg"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: portfolioContent.personalInfo.fullName,
-  alternateName: `${portfolioContent.personalInfo.honorificPrefix} ${portfolioContent.personalInfo.fullName}`,
-  jobTitle: `${portfolioContent.personalInfo.currentRole} & Project Director`,
-  worksFor: {
-    "@type": "Organization",
-    name: portfolioContent.personalInfo.currentCompany,
-  },
-  alumniOf: [
-    {
-      "@type": "CollegeOrUniversity",
-      name: "Bangladesh University of Engineering and Technology (BUET)",
-    },
-    {
-      "@type": "CollegeOrUniversity",
-      name: "North South University (NSU)",
-    },
-    {
-      "@type": "EducationalOrganization",
-      name: "Notre Dame College, Dhaka",
-    },
-  ],
-  hasCredential: [
-    {
-      "@type": "EducationalOccupationalCredential",
-      name: "Project Management Professional (PMP)®",
-      recognizedBy: {
-        "@type": "Organization",
-        name: "Project Management Institute (PMI)",
-      },
-    },
-  ],
-  sameAs: [
-    portfolioContent.personalInfo.linkedInUrl,
-    "https://theincap.com/dynamic-corporate-leader-abu-helal-rashid-reza/",
-  ],
-  image: "https://abuhelalrashidreza.com/images/reza-portrait-standing.jpg",
-  description:
-    "Executive Leader in Real Estate, Construction Operations & Infrastructure with 17+ years of experience across Bangladesh.",
-};
-
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { layout } = await getPublished();
+  const start = layout.startIn === "device" ? "matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'" : `'${layout.startIn === "night" ? "night" : "day"}'`;
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable} scroll-smooth`}>
-      <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      </head>
-      <body className="min-h-screen bg-[#070C14] text-slate-100 antialiased selection:bg-[#B79A63] selection:text-[#070C14]">
-        {children}
-      </body>
+    <html lang="en" className={`${display.variable} ${text.variable}`} data-shift={layout.startIn === "night" ? "night" : "day"} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `try{var s=localStorage.getItem('shift');document.documentElement.dataset.shift=s==='day'||s==='night'?s:${start}}catch(e){}` }} /></head>
+      <body>{children}</body>
     </html>
   );
 }
